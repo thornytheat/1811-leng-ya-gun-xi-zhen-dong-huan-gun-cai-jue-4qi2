@@ -59,7 +59,7 @@ def test_residual_bias_respects_cutoff_and_censor(session):
     rolling_known=replace(rolling_anchor,target=.8,censored=False)
     pairs=[(.5,rolling_known),(.9,replace(rolling_known,censored=True))]
     report=rolling_audit_residuals(pairs,session.calibration)
-    assert report['bias']==session.calibration.apply(.5)-.8
+    assert report['bias']==session.calibration.apply(.5,rolling_anchor.area)-.8
     assert report['bands'][0]['observed']==1
     assert report['coverage'] in (0.,1.)
 

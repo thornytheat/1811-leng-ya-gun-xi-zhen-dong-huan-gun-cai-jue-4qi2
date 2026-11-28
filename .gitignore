@@ -1,5 +1,6 @@
 .env
 .venv/
+.setup/
 __pycache__/
 .pytest_cache/
 state/

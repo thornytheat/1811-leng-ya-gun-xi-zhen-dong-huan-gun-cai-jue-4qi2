@@ -8,7 +8,7 @@
 | M2 | bearing_history · 按收件与标签成熟时点分别回放三套时间窗 | 辊系换辊单 | `src/millbearing/bearing_history/service.py` | `tests/test_bearing_history.py` |
 | M3 | strip_features · 按工艺派生指标、锁定训练窗口尺度和异常边界 | 辊系换辊单 | `src/millbearing/strip_features/service.py` | `tests/test_strip_features.py` |
 | M4 | vibration_lda · 训练主模型、逐单推断并留存可追溯参数 | 辊系换辊单 | `src/millbearing/vibration_lda/service.py` | `tests/test_vibration_lda.py` |
-| M5 | roll_validation · 使用独立校准与留出窗，报告区间覆盖和历史基线 | 辊系换辊单 | `src/millbearing/roll_validation/service.py` | `tests/test_roll_validation.py` |
+| M5 | roll_validation · 使用独立校准与留出窗，分区收缩校准并按总体与分区 Brier 双门验收，报告区间覆盖和历史基线 | 辊系换辊单 | `src/millbearing/roll_validation/service.py` | `tests/test_roll_validation.py`、`tests/test_zone_calibration.py` |
 | M6 | stand_drift · 按历史分桶和工位构成报告分布变化 | 辊系换辊单 | `src/millbearing/stand_drift/service.py` | `tests/test_stand_drift.py` |
 | M7 | roll_crew · 按多条状态约束和可用容量形成处置单 | 辊系换辊单 | `src/millbearing/roll_crew/service.py` | `tests/test_roll_crew.py` |
 | M8 | maintenance_permit · 原子签发、并发拦截和 CSV 守恒导出 | 辊系换辊单 | `src/millbearing/maintenance_permit/service.py` | `tests/test_maintenance_permit.py` |
@@ -27,6 +27,10 @@
 | TRAP-44 | 分布外警戒转人工 | 显式边界验证与可定位回执 | `src/millbearing/strip_features/service.py` | `tests/test_strip_features.py::test_ood_can_veto_a_high_point_forecast` |
 | TRAP-53 | 逐笔与批量推断一致 | 显式边界验证与可定位回执 | `src/millbearing/vibration_lda/service.py` | `tests/test_vibration_lda.py::test_batch_and_singleton_agree` |
 | TRAP-54 | 上游变化更新预览指纹 | 显式边界验证与可定位回执 | `src/millbearing/maintenance_permit/service.py` | `tests/test_maintenance_permit.py::test_changed_input_rejects_old_preview` |
+| TRAP-55 | 分区小样本把局部校准带偏 | 截距经验贝叶斯收缩向全局，且仅用校准窗定强度 | `src/millbearing/roll_validation/calibration.py` | `tests/test_zone_calibration.py::test_shrinkage_keeps_zone_fit_close_to_global_on_small_windows` |
+| TRAP-56 | 留出窗总体改善但个别分区退步 | 任一两类齐全分区 Brier 退步即整体回退旧版 | `src/millbearing/roll_validation/service.py` | `tests/test_zone_calibration.py::test_explicit_regression_reverts_entire_scheme_to_legacy` |
+| TRAP-57 | 留出窗缺类导致分区 Brier 不可比 | 缺类分区跳过裁决并沿用旧版规则 | `src/millbearing/roll_validation/service.py` | `tests/test_zone_calibration.py::test_audit_window_missing_one_class_skips_area_and_keeps_legacy_rule` |
+| TRAP-58 | 校准规则更新后旧预览仍可签发 | 校准签名并入数据指纹，指纹不符返回 409 | `src/millbearing/workflow.py` | `tests/test_zone_calibration.py::test_calibration_change_invalidates_preview_fingerprint` |
 
 ## 对账与不变量规则
 

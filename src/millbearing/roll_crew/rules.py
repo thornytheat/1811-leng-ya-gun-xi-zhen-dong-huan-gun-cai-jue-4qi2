@@ -1,5 +1,6 @@
 from math import ceil, isfinite
 from .contracts import rolling_Candidate
+from ..roll_validation.contracts import rolling_ZoneCalibration
 from ..strip_features.service import rolling_feature_facts, rolling_scaled_inputs
 
 
@@ -25,14 +26,19 @@ def rolling_demand_and_limits(readings, prediction, band):
 
 def rolling_judge(ticket, signal, mapping, support, model):
     raw = model.predict(signal.number)
-    prediction = mapping.apply(raw)
-    band = mapping.band(raw)
+    prediction = mapping.apply(raw, ticket.area)
+    band = mapping.band(raw, ticket.area)
     if not isfinite(prediction):
         raise ValueError('预测应为有限值')
     request, rolling_deadline, threshold, rolling_priority, rolling_errors = rolling_demand_and_limits(ticket.readings, prediction, band)
-    rolling_reasons = rolling_errors + support.reasons
-    if mapping.status in {'NO_LABELS', 'SINGLE_CLASS', 'LOW_SUPPORT'}:
-        rolling_reasons += ('CALIBRATION_REVIEW',)
+    rolling_reasons = list(rolling_errors) + list(support.reasons)
+    if isinstance(mapping, rolling_ZoneCalibration):
+        active_rule = mapping.zones.get(ticket.area, mapping.fallback)
+        weak_status = mapping.status != 'ZONE_ENABLED' or active_rule.status != 'ZONE_SHRUNK'
+    else:
+        weak_status = mapping.status in {'NO_LABELS', 'SINGLE_CLASS', 'LOW_SUPPORT'}
+    if weak_status:
+        rolling_reasons.append('CALIBRATION_REVIEW')
     return rolling_Candidate(ticket.reference, ticket.area, round(prediction,6), tuple(round(v,6) for v in band),
-                     max(1,ceil(request)), round(rolling_priority,8), rolling_reasons, threshold,
+                     max(1,ceil(request)), round(rolling_priority,8), tuple(rolling_reasons), threshold,
                      tuple(rolling_feature_facts(ticket.readings)), rolling_deadline, ticket.revision)

@@ -53,11 +53,18 @@ function table(headers, values) {
 }
 function renderModel() {
   const {evidence}=active;
-  const {validation,calibration,shift}=evidence;
+  const {validation,calibration,shift,zone_gate}=evidence;
+  const gateLine = zone_gate?.accepted
+    ? `分区校准已启用 · 总体 Brier ${formatted(zone_gate.overall_new)}（旧版 ${formatted(zone_gate.overall_old)}）`
+    : `分区校准未通过验收，沿用全局旧版（${zone_gate?.reason ?? '无试跑'}）`;
+  const zoneRows = (calibration.zones ?? []).map(item =>
+    [item.area,item.samples,formatted(item.offset),`${Math.round(item.shrink_weight*100)}%`,item.status==='ZONE_SHRUNK'?'局部收缩':item.status]);
   $('model-contents').replaceChildren(
     node('p',`${evidence.model.estimator} · 训练 ${evidence.model.training_count} 笔 · 校准 ${calibration.samples} 笔 · 留出 ${validation.count} 笔`),
     node('p',`历史基线 ${formatted(validation.baseline)} · 区间覆盖 ${validation.covered} / ${validation.count} · 分布外 ${shift.outside}`),
+    node('p',gateLine),
     table(['分区','留出','误差'],validation.strata.map(item=>[item.area,item.n,formatted(item.loss)])),
+    zoneRows.length ? table(['分区','校准样本','局部截距','收缩权重','状态'],zoneRows) : node('p','无可用分区局部规则。'),
     table(['漂移特征','PSI','待办'],shift.features.slice(0,4).map(item=>[item.feature,formatted(item.psi),item.live_count])));
 }
 function renderRows() {
